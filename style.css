@@ -1,0 +1,854 @@
+/* =========================================================================
+   Revenue Model Simulator — stylesheet
+   Convention: BEM (block__element--modifier)
+   Layout:  CSS Grid  |  Component alignment: Flexbox
+   ========================================================================= */
+
+/* ---------- Design tokens ---------- */
+:root {
+    --color-bg: #181818;
+    --color-surface: #171f2e;
+    --color-surface-alt: #1e2839;
+    --color-border: #2a3546;
+    --color-text: #e6ebf2;
+    --color-text-muted: #8b98ab;
+    --color-accent: #4f8cff;
+    --color-accent-soft: rgba(79, 140, 255, 0.14);
+    --color-danger: #ff5f6d;
+    --color-danger-soft: rgba(255, 95, 109, 0.1);
+    --color-success: #34d399;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+
+    --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", "Consolas", monospace;
+}
+
+/* ---------- Reset ---------- */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+table {
+    margin: 0;
+}
+
+/* ---------- Page ---------- */
+.page {
+    min-height: 100vh;
+    padding: var(--space-5);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* =========================================================================
+   Block: app  — khung layout tổng thể (CSS Grid)
+   ========================================================================= */
+.app {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    grid-template-areas:
+        "header   header"
+        "controls dashboard";
+    gap: var(--space-5);
+    max-width: 1440px;
+    margin: 0 auto;
+}
+
+.app__header {
+    grid-area: header;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.app__title {
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.app__subtitle {
+    color: var(--color-text-muted);
+    font-size: 13px;
+}
+
+.app__controls {
+    grid-area: controls;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-self: start;
+    position: sticky;
+    top: var(--space-5);
+}
+
+.app__dashboard {
+    grid-area: dashboard;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0; /* cho phép bảng co lại trong grid track */
+}
+
+/* =========================================================================
+   Block: panel
+   ========================================================================= */
+.panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+
+.panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.panel__title {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.panel__badge {
+    padding: 2px var(--space-2);
+    border-radius: 999px;
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.panel__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding: var(--space-5);
+}
+
+.panel--flush .panel__body {
+    padding: 0;
+}
+
+.panel__body--tight {
+    gap: var(--space-3);
+}
+
+.panel__badge--output {
+    background: rgba(52, 211, 153, 0.12);
+    color: var(--color-success);
+    text-transform: uppercase;
+}
+
+.panel__note {
+    padding-top: var(--space-3);
+    border-top: 1px dashed var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 12px;
+}
+
+.panel__note strong {
+    color: var(--color-text);
+    font-family: var(--font-mono);
+}
+
+.panel__legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: 12px;
+}
+
+.panel__swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--color-danger);
+}
+
+.panel__swatch--quarter {
+    background: var(--color-accent);
+}
+
+.panel__divider {
+    width: 1px;
+    height: 12px;
+    margin: 0 var(--space-1);
+    background: var(--color-border);
+}
+
+/* =========================================================================
+   Block: field  (input + label, căn chỉnh bằng Flexbox)
+   ========================================================================= */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+/* `display: flex` ở trên sẽ vô hiệu hoá thuộc tính [hidden] nếu không chặn. */
+.field[hidden] {
+    display: none;
+}
+
+.field__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.field__label {
+    color: var(--color-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.field__hint {
+    color: var(--color-text-muted);
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.field__control {
+    display: flex;
+    align-items: center;
+    background: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.field__control:focus-within {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.field__addon {
+    padding-left: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: 13px;
+}
+
+.field__addon--suffix {
+    padding: 0 var(--space-3) 0 0;
+}
+
+.field__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 10px var(--space-3);
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 14px;
+}
+
+.field__input:focus {
+    outline: none;
+}
+
+.field__input--compact {
+    width: 64px;
+    flex: 0 0 auto;
+    padding: 6px var(--space-2);
+    text-align: right;
+}
+
+/* Đủ rộng cho số VND (vd 1.250.000.000) mà không phá vỡ layout cột trái. */
+.field__input--wide {
+    width: 108px;
+}
+
+.field__input--select {
+    padding: 9px var(--space-3);
+    font-family: var(--font-sans);
+    cursor: pointer;
+}
+
+.field__input--select option {
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.field__note {
+    color: var(--color-text-muted);
+    font-size: 11px;
+    line-height: 1.45;
+    opacity: 0.85;
+}
+
+/* Ẩn spinner mặc định của input[type=number] */
+.field__input::-webkit-outer-spin-button,
+.field__input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.field__input {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+/* =========================================================================
+   Block: slider  (range + number đồng bộ)
+   ========================================================================= */
+.slider {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.slider__range {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-surface-alt);
+    accent-color: var(--color-accent);
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+}
+
+.slider__range--danger {
+    accent-color: var(--color-danger);
+}
+
+.slider__range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--color-bg);
+    border-radius: 50%;
+    background: var(--color-accent);
+}
+
+.slider__range--danger::-webkit-slider-thumb {
+    background: var(--color-danger);
+}
+
+.slider__range:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+}
+
+.slider__output {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    background: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.slider__output:focus-within {
+    border-color: var(--color-accent);
+}
+
+/* =========================================================================
+   Block: stats / stat
+   ========================================================================= */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-4);
+}
+
+.stat {
+    padding: var(--space-4) var(--space-5);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+.stat__label {
+    color: var(--color-text-muted);
+    font-size: 12px;
+}
+
+.stat__value {
+    margin-top: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.stat--danger {
+    border-color: rgba(255, 95, 109, 0.4);
+}
+.stat--danger .stat__value {
+    color: var(--color-danger);
+}
+.stat--success .stat__value {
+    color: var(--color-success);
+}
+
+/* =========================================================================
+   Block: alert
+   ========================================================================= */
+.alert {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    font-size: 13px;
+}
+
+.alert[hidden] {
+    display: none;
+}
+
+.alert--danger {
+    background: var(--color-danger-soft);
+    border: 1px solid rgba(255, 95, 109, 0.35);
+    color: var(--color-danger);
+}
+
+.alert--success {
+    background: rgba(52, 211, 153, 0.08);
+    border: 1px solid rgba(52, 211, 153, 0.3);
+    color: var(--color-success);
+}
+
+/* =========================================================================
+   Block: table
+   ========================================================================= */
+.table-wrap {
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.table__cell {
+    padding: 10px var(--space-5);
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.table__cell--th {
+    color: var(--color-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.table__cell--num {
+    text-align: right;
+    font-family: var(--font-mono);
+}
+
+.table__cell--month {
+    font-weight: 600;
+}
+
+.table__cell--quarter {
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+/* Modifier: cuối quý — mốc cohort khách hàng được tính lại */
+.table__row--quarter-end .table__cell {
+    border-bottom: 1px solid var(--color-accent);
+}
+.table__row--quarter-end .table__cell--quarter {
+    color: var(--color-accent);
+    font-weight: 600;
+}
+
+.table__row:last-child .table__cell {
+    border-bottom: 0;
+}
+.table__row:hover {
+    background: var(--color-surface-alt);
+}
+
+/* Modifier: tháng có tiền mặt âm */
+.table__row--negative {
+    background: var(--color-danger-soft);
+}
+.table__row--negative .table__cell {
+    color: var(--color-danger);
+}
+.table__cell--negative {
+    color: var(--color-danger);
+    font-weight: 600;
+}
+
+.table__cell--muted {
+    color: var(--color-text-muted);
+}
+
+/* Cột Delta: chênh lệch tiền mặt so với kịch bản Base */
+.table__cell--delta {
+    border-left: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+}
+.table__cell--gain {
+    color: var(--color-success);
+}
+.table__cell--loss {
+    color: var(--color-danger);
+}
+
+/* Modifier: tháng đầu tiên cạn vốn */
+.table__row--depletion .table__cell--month {
+    position: relative;
+}
+.table__row--depletion .table__cell--month::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--color-danger);
+}
+
+/* =========================================================================
+   Block: button
+   ========================================================================= */
+.button {
+    padding: 8px var(--space-4);
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.button--ghost {
+    background: transparent;
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+}
+
+.button--ghost:hover {
+    background: var(--color-surface);
+    border-color: var(--color-accent);
+    color: var(--color-text);
+}
+
+.button--primary {
+    width: 100%;
+    background: var(--color-accent);
+    border: 1px solid var(--color-accent);
+    color: #fff;
+    font-weight: 600;
+}
+
+.button--primary:hover {
+    filter: brightness(1.1);
+}
+
+.button--sm {
+    width: 100%;
+    padding: 6px var(--space-3);
+    font-size: 12px;
+}
+
+/* =========================================================================
+   Block: scenario  (chuyển đổi & ghim kịch bản)
+   ========================================================================= */
+.scenario {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.scenario__tabs {
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    background: var(--color-surface-alt);
+    border-radius: var(--radius-md);
+}
+
+.scenario__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.tab {
+    flex: 1 1 0;
+    padding: 8px var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
+}
+
+.tab:hover {
+    color: var(--color-text);
+}
+
+.tab--active {
+    background: var(--color-accent);
+    color: #fff;
+}
+
+/* =========================================================================
+   Block: banner  (nhắc kịch bản đang chỉnh)
+   ========================================================================= */
+.banner {
+    padding: var(--space-2) var(--space-4);
+    border-left: 3px solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-size: 12px;
+}
+
+.banner[hidden] {
+    display: none;
+}
+
+/* =========================================================================
+   Block: chart  (SVG thuần — sẽ thay bằng Recharts ở Phase 3)
+   ========================================================================= */
+.chart {
+    padding: var(--space-4) var(--space-5) var(--space-2);
+}
+
+.chart__svg {
+    display: block;
+    width: 100%;
+    height: 240px;
+}
+
+.chart__gridline {
+    stroke: var(--color-border);
+    stroke-width: 1;
+}
+
+/* Vạch ngăn cách năm tài chính trên biểu đồ 60 tháng */
+.chart__yearline {
+    stroke: var(--color-border);
+    stroke-width: 1;
+    opacity: 0.6;
+}
+
+.chart__zeroline {
+    stroke: var(--color-danger);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+    opacity: 0.7;
+}
+
+.chart__tick {
+    fill: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+}
+
+.chart__area {
+    stroke: none;
+}
+
+.chart__area--fixed {
+    fill: rgba(139, 152, 171, 0.35);
+}
+.chart__area--marketing {
+    fill: rgba(255, 95, 109, 0.3);
+}
+.chart__area--cash {
+    fill: var(--color-accent-soft);
+}
+
+.chart__line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.chart__line--revenue {
+    stroke: var(--color-text-muted);
+    stroke-dasharray: 5 4;
+}
+.chart__line--cashin {
+    stroke: var(--color-success);
+}
+.chart__line--cash {
+    stroke: var(--color-accent);
+}
+.chart__line--ghost {
+    stroke: var(--color-text-muted);
+    stroke-dasharray: 5 4;
+    stroke-width: 1.5;
+    opacity: 0.8;
+}
+
+.chart__marker {
+    fill: var(--color-danger);
+    stroke: var(--color-surface);
+    stroke-width: 2;
+}
+
+/* Ô màu chú giải cho biểu đồ */
+.panel__swatch--fixed {
+    background: rgba(139, 152, 171, 0.6);
+}
+.panel__swatch--marketing {
+    background: rgba(255, 95, 109, 0.6);
+}
+.panel__swatch--cashin {
+    background: var(--color-success);
+}
+.panel__swatch--revenue {
+    background: var(--color-text-muted);
+}
+.panel__swatch--cash {
+    background: var(--color-accent);
+}
+.panel__swatch--ghost {
+    background: var(--color-text-muted);
+}
+
+/* =========================================================================
+   Block: valuation  (chuỗi phép tính định giá, đọc từ trái sang phải)
+   ========================================================================= */
+.panel--accent {
+    border-color: var(--color-accent);
+}
+
+.valuation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-5);
+}
+
+.valuation__item {
+    flex: 1 1 150px;
+    min-width: 0;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.valuation__item--highlight {
+    flex-basis: 100%;
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+}
+
+.valuation__op {
+    flex: 0 0 auto;
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.stat__value--sm {
+    font-size: 16px;
+}
+
+/* =========================================================================
+   Bảng: biến thể tổng hợp theo năm & bảng 60 tháng cuộn dọc
+   ========================================================================= */
+.table-wrap--scroll {
+    max-height: 480px;
+    overflow-y: auto;
+}
+
+.table__head--sticky .table__cell--th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-surface);
+}
+
+.table--yearly .table__cell {
+    white-space: nowrap;
+}
+
+.table__cell--metric {
+    color: var(--color-text-muted);
+    font-size: 13px;
+}
+
+.table__cell--strong {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+/* Hàng mở đầu phần dòng tiền trong bảng tổng hợp */
+.table__row--divider .table__cell {
+    border-top: 1px solid var(--color-accent);
+}
+
+/* Mốc kết thúc năm tài chính trong bảng 60 tháng */
+.table__row--year-end .table__cell {
+    border-bottom: 2px solid var(--color-accent);
+}
+
+/* =========================================================================
+   Responsive
+   ========================================================================= */
+@media (max-width: 960px) {
+    .app {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "header"
+            "controls"
+            "dashboard";
+    }
+
+    .app__controls {
+        position: static;
+    }
+}

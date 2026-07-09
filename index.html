@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Revenue Model Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="page">
+
+  <div class="app">
+
+    <header class="app__header">
+      <div>
+        <h1 class="app__title">Revenue Model Simulator</h1>
+        <p class="app__subtitle">Phân tích độ nhạy &mdash; dự phóng 60 tháng (2027&ndash;2031) &amp; định giá</p>
+      </div>
+      <button class="button button--ghost" type="button" data-action="reset">Khôi phục mặc định</button>
+    </header>
+
+    <!-- ============ CONTROL PANEL (cột trái) ============ -->
+    <aside class="app__controls">
+
+      <!-- Block: Scenario switcher -->
+      <section class="panel">
+        <header class="panel__header">
+          <h2 class="panel__title">Kịch bản</h2>
+        </header>
+
+        <div class="panel__body panel__body--tight">
+          <div class="scenario">
+            <div class="scenario__tabs" role="tablist" aria-label="Chọn kịch bản">
+              <button class="tab" type="button" role="tab" data-scenario="worst" aria-selected="false">Yếu</button>
+              <button class="tab" type="button" role="tab" data-scenario="base" aria-selected="true">Trung bình</button>
+              <button class="tab" type="button" role="tab" data-scenario="best" aria-selected="false">Tốt</button>
+            </div>
+
+            <div class="scenario__actions">
+              <button class="button button--primary" type="button" data-action="pin-base">
+                Ghim kịch bản này làm mốc Trung bình
+              </button>
+              <button class="button button--ghost button--sm" type="button" data-action="reset-scenario">
+                Trả kịch bản này về giá trị gốc
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Block: Currency -->
+      <section class="panel">
+        <header class="panel__header">
+          <h2 class="panel__title">Đơn vị tiền tệ</h2>
+        </header>
+
+        <div class="panel__body panel__body--tight">
+          <div class="field">
+            <label class="field__label" for="currency">Hiển thị bằng</label>
+            <div class="field__control">
+              <select class="field__input field__input--select" id="currency" data-bind-ui="currency">
+                <option value="USD">USD &mdash; $1,234,567</option>
+                <option value="VND">VND &mdash; 1.234.567 ₫</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" data-output="rateField" hidden>
+            <label class="field__label" for="exchangeRate">Tỉ giá (VND cho 1 USD)</label>
+            <div class="field__control">
+              <input class="field__input" id="exchangeRate" type="number"
+                     min="1" step="100" data-bind-ui="exchangeRate" />
+            </div>
+            <p class="field__note" data-output="rateNote">&mdash;</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Block: Global Inputs -->
+      <section class="panel">
+        <header class="panel__header">
+          <h2 class="panel__title">Giả định chung</h2>
+        </header>
+
+        <div class="panel__body">
+          <div class="field">
+            <label class="field__label" for="initialCash">Vốn ban đầu</label>
+            <div class="field__control">
+              <span class="field__addon" data-currency-symbol>$</span>
+              <input class="field__input" id="initialCash" type="number"
+                     min="0" step="1000" data-money data-bind="global.initialCash" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="fixedCosts">Định phí hằng tháng</label>
+            <div class="field__control">
+              <span class="field__addon" data-currency-symbol>$</span>
+              <input class="field__input" id="fixedCosts" type="number"
+                     min="0" step="500" data-money data-bind="global.fixedCosts" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="paymentDelayDays">Payment Delay &mdash; độ trễ thu tiền</label>
+            <div class="field__control">
+              <select class="field__input field__input--select" id="paymentDelayDays"
+                      data-bind="global.paymentDelayDays">
+                <option value="0">0 ngày &mdash; thu ngay</option>
+                <option value="30">30 ngày (Net 30)</option>
+                <option value="60">60 ngày (Net 60)</option>
+                <option value="90">90 ngày (Net 90)</option>
+              </select>
+            </div>
+            <p class="field__note" data-output="delayNote">&mdash;</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Block: P&L assumptions -->
+      <section class="panel">
+        <header class="panel__header">
+          <h2 class="panel__title">Cấu trúc lợi nhuận</h2>
+          <span class="panel__badge">P&amp;L</span>
+        </header>
+
+        <div class="panel__body">
+          <div class="field field--slider">
+            <div class="field__head">
+              <label class="field__label" for="grossMarginNumber">Gross Margin</label>
+              <span class="field__hint">biên lợi nhuận gộp</span>
+            </div>
+            <div class="slider">
+              <input class="slider__range" id="grossMarginRange" type="range"
+                     min="0" max="100" step="1" data-bind="global.grossMargin" />
+              <div class="slider__output">
+                <input class="field__input field__input--compact" id="grossMarginNumber"
+                       type="number" min="0" max="100" step="1" data-bind="global.grossMargin" />
+                <span class="field__addon field__addon--suffix">%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="interestExpense">Lãi vay hằng tháng</label>
+            <div class="field__control">
+              <span class="field__addon" data-currency-symbol>$</span>
+              <input class="field__input" id="interestExpense" type="number"
+                     min="0" step="50" data-money data-bind="global.interestExpense" />
+            </div>
+          </div>
+
+          <p class="panel__note">
+            EBIT = Gross Profit &minus; Tổng chi phí. Lợi nhuận trước thuế = EBIT &minus; Lãi vay.
+            Lợi nhuận ròng = LNTT &times; (1 &minus; 20%). Thuế chỉ đánh trên lợi nhuận dương.
+          </p>
+        </div>
+      </section>
+
+      <!-- Block: Revenue Block #1 — Subscription -->
+      <section class="panel" data-block-id="blk_subscription_1">
+        <header class="panel__header">
+          <h2 class="panel__title">Doanh thu &mdash; Subscription</h2>
+          <span class="panel__badge">MRR</span>
+        </header>
+
+        <div class="panel__body">
+          <div class="field">
+            <label class="field__label" for="initialCustomers">Số khách hàng ban đầu</label>
+            <div class="field__control">
+              <input class="field__input" id="initialCustomers" type="number"
+                     min="0" step="10" data-bind="revenueBlocks.0.params.initialCustomers" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="arpu">ARPU (doanh thu / khách / tháng)</label>
+            <div class="field__control">
+              <span class="field__addon" data-currency-symbol>$</span>
+              <input class="field__input" id="arpu" type="number"
+                     min="0" step="1" data-money data-bind="revenueBlocks.0.params.arpu" />
+            </div>
+          </div>
+
+          <!-- Slider đồng bộ: Marketing Budget -->
+          <div class="field field--slider">
+            <div class="field__head">
+              <label class="field__label" for="budgetNumber">Marketing Budget</label>
+              <span class="field__hint">mỗi tháng</span>
+            </div>
+            <div class="slider">
+              <input class="slider__range" id="budgetRange" type="range"
+                     min="0" max="50000" step="500"
+                     data-money data-bind="revenueBlocks.0.params.marketingBudget" />
+              <div class="slider__output">
+                <span class="field__addon" data-currency-symbol>$</span>
+                <input class="field__input field__input--compact field__input--wide" id="budgetNumber"
+                       type="number" min="0" max="50000" step="500"
+                       data-money data-bind="revenueBlocks.0.params.marketingBudget" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Slider đồng bộ: CAC -->
+          <div class="field field--slider">
+            <div class="field__head">
+              <label class="field__label" for="cacNumber">CAC &mdash; chi phí thu hút 1 khách</label>
+              <span class="field__hint">càng thấp càng tốt</span>
+            </div>
+            <div class="slider">
+              <input class="slider__range" id="cacRange" type="range"
+                     min="0" max="2000" step="10"
+                     data-money data-bind="revenueBlocks.0.params.cac" />
+              <div class="slider__output">
+                <span class="field__addon" data-currency-symbol>$</span>
+                <input class="field__input field__input--compact field__input--wide" id="cacNumber"
+                       type="number" min="0" max="2000" step="10"
+                       data-money data-bind="revenueBlocks.0.params.cac" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Slider đồng bộ: QoQ Churn Rate -->
+          <div class="field field--slider">
+            <div class="field__head">
+              <label class="field__label" for="qoqChurnNumber">QoQ Churn Rate</label>
+              <span class="field__hint">mỗi quý</span>
+            </div>
+            <div class="slider">
+              <input class="slider__range slider__range--danger" id="qoqChurnRange" type="range"
+                     min="0" max="100" step="0.5"
+                     data-bind="revenueBlocks.0.params.qoqChurnRate" />
+              <div class="slider__output">
+                <input class="field__input field__input--compact" id="qoqChurnNumber"
+                       type="number" min="0" max="100" step="0.5"
+                       data-bind="revenueBlocks.0.params.qoqChurnRate" />
+                <span class="field__addon field__addon--suffix">%</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="panel__note">
+            Growth Rate không còn là đầu vào. Mỗi quý thu về
+            <strong>Budget &times; 3 &divide; CAC</strong> khách hàng mới, trừ đi lượng churn.
+          </p>
+        </div>
+      </section>
+
+      <!-- Block: Valuation -->
+      <section class="panel">
+        <header class="panel__header">
+          <h2 class="panel__title">Định giá &amp; Gọi vốn</h2>
+          <span class="panel__badge panel__badge--output">DCF</span>
+        </header>
+
+        <div class="panel__body">
+          <div class="field field--slider">
+            <div class="field__head">
+              <label class="field__label" for="multipleNumber">Bội số định giá (Multiple)</label>
+              <span class="field__hint">&times; doanh thu năm 5</span>
+            </div>
+            <div class="slider">
+              <input class="slider__range" id="multipleRange" type="range"
+                     min="0" max="20" step="0.5" data-bind="valuation.multiple" />
+              <div class="slider__output">
+                <input class="field__input field__input--compact" id="multipleNumber"
+                       type="number" min="0" max="50" step="0.5" data-bind="valuation.multiple" />
+                <span class="field__addon field__addon--suffix">x</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field field--slider">
+            <div class="field__head">
+              <label class="field__label" for="discountRateNumber">Tỷ suất chiết khấu</label>
+              <span class="field__hint">mỗi năm</span>
+            </div>
+            <div class="slider">
+              <input class="slider__range slider__range--danger" id="discountRateRange" type="range"
+                     min="0" max="60" step="1" data-bind="valuation.discountRate" />
+              <div class="slider__output">
+                <input class="field__input field__input--compact" id="discountRateNumber"
+                       type="number" min="0" max="100" step="1" data-bind="valuation.discountRate" />
+                <span class="field__addon field__addon--suffix">%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="raiseAmount">Số vốn cần gọi</label>
+            <div class="field__control">
+              <span class="field__addon" data-currency-symbol>$</span>
+              <input class="field__input" id="raiseAmount" type="number"
+                     min="0" step="50000" data-money data-bind="valuation.raiseAmount" />
+            </div>
+          </div>
+
+          <p class="panel__note" data-output="valNote">&mdash;</p>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- ============ DASHBOARD (cột phải) ============ -->
+    <main class="app__dashboard">
+
+      <div class="banner" data-output="compareBanner" hidden></div>
+      <div class="alert" data-output="runwayAlert" role="status" aria-live="polite" hidden></div>
+
+      <!-- Valuation result -->
+      <section class="panel panel--accent">
+        <header class="panel__header">
+          <h2 class="panel__title">Kết quả định giá</h2>
+          <span class="panel__legend">Chiết khấu 5 năm về hiện tại</span>
+        </header>
+        <div class="valuation">
+          <article class="valuation__item">
+            <p class="stat__label">Doanh thu năm 5 (2031)</p>
+            <p class="stat__value stat__value--sm" data-output="valRevenue">&mdash;</p>
+          </article>
+          <span class="valuation__op">&times; Multiple =</span>
+          <article class="valuation__item">
+            <p class="stat__label">Terminal Value</p>
+            <p class="stat__value stat__value--sm" data-output="valTerminal">&mdash;</p>
+          </article>
+          <span class="valuation__op">&divide; (1+r)⁵ =</span>
+          <article class="valuation__item">
+            <p class="stat__label">Present Value (Pre-money)</p>
+            <p class="stat__value stat__value--sm" data-output="valPresent">&mdash;</p>
+          </article>
+          <span class="valuation__op">+ Vốn gọi =</span>
+          <article class="valuation__item">
+            <p class="stat__label">Post-money Valuation</p>
+            <p class="stat__value stat__value--sm" data-output="valPostMoney">&mdash;</p>
+          </article>
+          <article class="valuation__item valuation__item--highlight">
+            <p class="stat__label">Cổ phần phải nhượng</p>
+            <p class="stat__value" data-output="valEquity">&mdash;</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Stat cards -->
+      <section class="stats">
+        <article class="stat">
+          <p class="stat__label">Khách hàng &mdash; Tháng 60</p>
+          <p class="stat__value" data-output="endCustomers">&mdash;</p>
+        </article>
+        <article class="stat">
+          <p class="stat__label">MRR ghi nhận &mdash; Tháng 60</p>
+          <p class="stat__value" data-output="endMrr">&mdash;</p>
+        </article>
+        <article class="stat">
+          <p class="stat__label">Tiền thực thu 5 năm</p>
+          <p class="stat__value" data-output="collected">&mdash;</p>
+        </article>
+        <article class="stat">
+          <p class="stat__label">Khoản phải thu tồn đọng</p>
+          <p class="stat__value" data-output="receivable">&mdash;</p>
+        </article>
+        <article class="stat" data-output="runwayCard">
+          <p class="stat__label">Runway</p>
+          <p class="stat__value" data-output="runway">&mdash;</p>
+        </article>
+      </section>
+
+      <!-- Yearly summary (transposed: metrics as rows, years as columns) -->
+      <section class="panel panel--flush">
+        <header class="panel__header">
+          <h2 class="panel__title">Tổng hợp theo năm</h2>
+          <span class="panel__legend">Chỉ tiêu dòng cộng dồn 12 tháng &middot; số dư lấy cuối kỳ</span>
+        </header>
+        <div class="table-wrap">
+          <table class="table table--yearly">
+            <thead class="table__head">
+              <tr data-output="yearHead"></tr>
+            </thead>
+            <tbody class="table__body" data-output="yearRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Charts -->
+      <section class="panel">
+        <header class="panel__header">
+          <h2 class="panel__title">Dòng chảy: Doanh thu &mdash; Tiền thu &mdash; Chi phí</h2>
+          <span class="panel__legend">
+            <span class="panel__swatch panel__swatch--fixed"></span> Định phí
+            <span class="panel__swatch panel__swatch--marketing"></span> Marketing
+            <span class="panel__swatch panel__swatch--cashin"></span> Tiền thu
+            <span class="panel__swatch panel__swatch--revenue"></span> DT ghi nhận
+          </span>
+        </header>
+        <div class="chart" data-output="chartFlows"></div>
+      </section>
+
+      <section class="panel">
+        <header class="panel__header">
+          <h2 class="panel__title">Tiền mặt tích luỹ</h2>
+          <span class="panel__legend">
+            <span class="panel__swatch panel__swatch--cash"></span> Kịch bản hiện tại
+            <span class="panel__divider"></span>
+            <span class="panel__swatch panel__swatch--ghost"></span> Trung bình (nét đứt)
+          </span>
+        </header>
+        <div class="chart" data-output="chartCash"></div>
+      </section>
+
+      <!-- Monthly data table -->
+      <section class="panel panel--flush">
+        <header class="panel__header">
+          <h2 class="panel__title">Dự phóng dòng tiền 60 tháng</h2>
+          <span class="panel__legend">
+            <span class="panel__swatch"></span> Cash &lt; 0
+            <span class="panel__divider"></span>
+            <span class="panel__swatch panel__swatch--quarter"></span> Cuối quý
+          </span>
+        </header>
+
+        <div class="table-wrap table-wrap--scroll">
+          <table class="table">
+            <thead class="table__head table__head--sticky">
+              <tr>
+                <th class="table__cell table__cell--th" scope="col">Tháng</th>
+                <th class="table__cell table__cell--th" scope="col">Năm</th>
+                <th class="table__cell table__cell--th table__cell--num" scope="col">Khách hàng</th>
+                <th class="table__cell table__cell--th table__cell--num" scope="col">DT ghi nhận</th>
+                <th class="table__cell table__cell--th table__cell--num" scope="col">Tiền thực thu</th>
+                <th class="table__cell table__cell--th table__cell--num" scope="col">COGS + Chi phí</th>
+                <th class="table__cell table__cell--th table__cell--num" scope="col">EBIT</th>
+                <th class="table__cell table__cell--th table__cell--num" scope="col">Lợi nhuận ròng</th>
+                <th class="table__cell table__cell--th table__cell--num" scope="col">Tiền mặt cuối kỳ</th>
+                <th class="table__cell table__cell--th table__cell--num" scope="col" data-output="deltaHead">&Delta;</th>
+              </tr>
+            </thead>
+            <tbody class="table__body" data-output="projectionRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
